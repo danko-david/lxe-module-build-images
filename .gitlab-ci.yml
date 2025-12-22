@@ -35,7 +35,7 @@ build-test-publish:
       # Also set "latest" tag on this image if not prevented
       if [ -z $NOT_LATEST ]
       then
-        docker tag ${REPO}${IMAGE}:${VERSION} ${CI_REGISTRY}/${IMAGE}:latest
+        docker tag ${REPO}${IMAGE}:${VERSION} ${REPO}${IMAGE}:latest
         if [ ! -z ${REPO} ]
         then
           docker push ${REPO}${IMAGE}:latest
