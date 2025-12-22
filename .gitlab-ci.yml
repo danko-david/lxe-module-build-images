@@ -1,0 +1,47 @@
+stages:
+  - all
+
+variables:
+  IMAGE: build-image
+  VERSION: 1.0.0
+
+build-test-publish:
+  stage: all
+  image: docker
+  script: |
+    set -ex
+
+    unset DOCKER_HOST
+    
+    # Log in to local registry
+    if [ ! -z $GITLAB_DOCKER_REGISTRY ]
+    then
+      echo "$CI_JOB_TOKEN" | docker login $GITLAB_DOCKER_REGISTRY -u gitlab-ci-token --password-stdin
+      export REPO=${GITLAB_DOCKER_REGISTRY}/
+    fi
+
+    export
+
+    # Build image only if no image with this version is present. This also prevent multiple publishing on same version.
+    if ! docker pull ${REPO}${IMAGE}:${VERSION} || [ ! -z $FORCE_BUILD_IMAGE ]
+    then
+      docker build -t ${REPO}${IMAGE}:${VERSION} .
+
+      if [ ! -z ${REPO} ]
+      then
+        docker push ${REPO}${IMAGE}:${VERSION}
+      fi
+
+      # Also set "latest" tag on this image if not prevented
+      if [ -z $NOT_LATEST ]
+      then
+        docker tag ${REPO}${IMAGE}:${VERSION} ${CI_REGISTRY}/${IMAGE}:latest
+        if [ ! -z ${REPO} ]
+        then
+          docker push ${REPO}${IMAGE}:latest
+        fi
+      fi
+    else
+      echo "Version already in use ($VERSION)"
+      exit 1
+    fi
