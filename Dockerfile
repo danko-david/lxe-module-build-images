@@ -45,4 +45,4 @@ tee /etc/apt/sources.list.d/docker.list > /dev/null
 	RUN cd /bin && curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" && chmod 755 kubectl
 
 # Install python packages
-	RUN pip install --break-system-packages jinja2-cli
+	RUN pip install --break-system-packages jinja2-cli jinja-cli
