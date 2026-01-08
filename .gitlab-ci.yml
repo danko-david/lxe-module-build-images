@@ -6,6 +6,8 @@ variables:
   VERSION: 1.0.3
 
 build-test-publish:
+  tags: 
+    - core
   stage: all
   image: docker
   script: |
