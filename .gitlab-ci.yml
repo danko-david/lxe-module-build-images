@@ -15,6 +15,11 @@ build-test-publish:
 
     unset DOCKER_HOST
     
+    if [ ! -z "$DEBUG_CATCH_CONTROL" ]
+    then
+      tail -f /dev/null || true
+    fi
+
     # Log in to local registry
     if [ ! -z $GITLAB_DOCKER_REGISTRY ]
     then
