@@ -1,12 +1,8 @@
 stages:
   - all
 
-variables:
-  IMAGE: build-image
-  VERSION: 1.0.3
-
-build-test-publish:
-  tags: 
+.build-test-publish:
+  tags:
     - core
   stage: all
   image: docker
@@ -14,7 +10,7 @@ build-test-publish:
     set -ex
 
     unset DOCKER_HOST
-    
+
     if [ ! -z "$DEBUG_CATCH_CONTROL" ]
     then
       tail -f /dev/null || true
@@ -28,6 +24,8 @@ build-test-publish:
     fi
 
     export
+
+    cd ${IMAGE}
 
     # Build image only if no image with this version is present. This also prevent multiple publishing on same version.
     if ! docker pull ${REPO}${IMAGE}:${VERSION} || [ ! -z $FORCE_BUILD_IMAGE ]
@@ -52,3 +50,9 @@ build-test-publish:
       echo "Version already in use ($VERSION)"
       exit 1
     fi
+
+devops-build-image:
+  extends: .build-test-publish
+  variables:
+    IMAGE: devops-build-image
+    VERSION: 1.1.0
