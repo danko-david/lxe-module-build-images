@@ -7,7 +7,8 @@ RUN apt-get update
     nmap bwm-ng htop links2 screen apt-file strace git nano\
     mc hexedit lsof sudo socat nethogs iotop zip iftop sshfs wget tree\
     rsync mailutils dnsutils tmux curl netcat-openbsd net-tools stress \
-	systemd gpg lsb-release jq iputils-ping ca-certificates ssh
+	systemd gpg lsb-release jq iputils-ping ca-certificates ssh \
+	iproute2 tcpdump traceroute mtr-tiny gdb vim yq
 
 # Install compilers
     RUN apt-get install -y golang gcc cmake rustc openjdk-21-jdk maven npm nodejs 
