@@ -1,58 +1,37 @@
-stages:
-  - all
+# Only calls the helper script, see README.md
 
-.build-test-publish:
+stages:
+  - check
+  - build
+
+# 'core' runners give the job the docker socket of the host
+.helper:
   tags:
     - core
-  stage: all
   image: docker
-  script: |
-    set -ex
+  before_script:
+    - unset DOCKER_HOST
+    - apk add --no-cache bash grep curl jq
+    - if [ ! -z "$DEBUG_CATCH_CONTROL" ]; then tail -f /dev/null || true; fi
 
-    unset DOCKER_HOST
+offline-tests:
+  extends: .helper
+  stage: check
+  script: ./build-images run_tests
 
-    if [ ! -z "$DEBUG_CATCH_CONTROL" ]
-    then
-      tail -f /dev/null || true
-    fi
+publish-images:
+  extends: .helper
+  stage: build
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH'
+  script: ./build-images ci_ensure
 
-    # Log in to local registry
-    if [ ! -z $GITLAB_DOCKER_REGISTRY ]
-    then
-      echo "$CI_JOB_TOKEN" | docker login $GITLAB_DOCKER_REGISTRY -u gitlab-ci-token --password-stdin
-      export REPO=${GITLAB_DOCKER_REGISTRY}/
-    fi
-
-    export
-
-    cd ${IMAGE}
-
-    # Build image only if no image with this version is present. This also prevent multiple publishing on same version.
-    if ! docker pull ${REPO}${IMAGE}:${VERSION} || [ ! -z $FORCE_BUILD_IMAGE ]
-    then
-      docker build -t ${REPO}${IMAGE}:${VERSION} .
-
-      if [ ! -z ${REPO} ]
-      then
-        docker push ${REPO}${IMAGE}:${VERSION}
-      fi
-
-      # Also set "latest" tag on this image if not prevented
-      if [ -z $NOT_LATEST ]
-      then
-        docker tag ${REPO}${IMAGE}:${VERSION} ${REPO}${IMAGE}:latest
-        if [ ! -z ${REPO} ]
-        then
-          docker push ${REPO}${IMAGE}:latest
-        fi
-      fi
-    else
-      echo "Version already in use ($VERSION)"
-      exit 1
-    fi
-
-devops-build-image:
-  extends: .build-test-publish
-  variables:
-    IMAGE: devops-build-image
-    VERSION: 1.1.0
+# Runs in a pipeline schedule on the default branch: CI/CD > Schedules, Monday early morning
+weekly-images:
+  extends: .helper
+  stage: build
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH'
+  script: ./build-images ci_weekly
